@@ -50,7 +50,15 @@
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="column in meta.fields" :key="column">
+            {{ row[column] ?? '—' }}
+            <span
+              v-if="column === '工具名称' && (row as any).待复检"
+              class="recheck-badge"
+              :data-testid="`recheck-badge-${row.id}`"
+              :title="`复检安排：${(row as any).复检安排 || '待定'}`"
+            >待复检</span>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -95,6 +103,9 @@
       <span v-if="crossRefInfo" class="cross-ref-info">{{ crossRefInfo }}</span>
     </footer>
 
+    <!-- 实操工具领用判定：工具器械做保养/可用单，培训方案做领用待办 -->
+    <ToolLoanPanel v-if="loanMode" :mode="loanMode" :key="meta.key" />
+
     <!-- 跨模块传承链面板 -->
     <aside v-if="showHeritagePanel" class="heritage-panel" data-testid="heritage-panel">
       <div class="panel-head">
@@ -132,9 +143,15 @@ import {
 } from '@/api/backend-service'
 import { fetchJson } from '@/api/client'
 import type { EntryRow } from '@/data/types'
+import ToolLoanPanel from './ToolLoanPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const loanMode = computed<'tooling' | 'training' | null>(() => {
+  if (meta.key === 'tooling') return 'tooling'
+  if (meta.key === 'training_plan') return 'training'
+  return null
+})
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
